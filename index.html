@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生活OS｜自己信頼ダッシュボード</title>
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --card: #ffffff;
+    --text: #2a2a28;
+    --sub: #6b6a66;
+    --line: #e3e1da;
+    --accent: #3d7a5d;
+    --accent-soft: #e3efe8;
+    --warn: #b3552f;
+    --warn-soft: #f7e8e0;
+    --info: #4a6b9a;
+    --info-soft: #e6ecf5;
+    --gold: #a5852f;
+    --gold-soft: #f5eeda;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #191a18;
+      --card: #232522;
+      --text: #e8e6e0;
+      --sub: #a09e96;
+      --line: #383a35;
+      --accent: #6fae8e;
+      --accent-soft: #263a30;
+      --warn: #d98a5f;
+      --warn-soft: #3d2c22;
+      --info: #8aa8d0;
+      --info-soft: #26303e;
+      --gold: #cdb060;
+      --gold-soft: #38321f;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    background: var(--bg); color: var(--text);
+    line-height: 1.6; padding-bottom: 80px;
+  }
+  header {
+    padding: 18px 16px 10px; max-width: 720px; margin: 0 auto;
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; }
+  header .goal {
+    font-size: .8rem; color: var(--sub); margin-top: 2px;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 0 12px; }
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--card); border-top: 1px solid var(--line);
+    display: flex; justify-content: center; z-index: 50;
+  }
+  nav .inner { display: flex; max-width: 720px; width: 100%; }
+  nav button {
+    flex: 1; padding: 12px 4px; background: none; border: none;
+    color: var(--sub); font-size: .8rem; cursor: pointer;
+    border-top: 2px solid transparent; font-family: inherit;
+  }
+  nav button.active { color: var(--accent); border-top-color: var(--accent); font-weight: 700; }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px; margin: 10px 0;
+  }
+  .card h2 {
+    font-size: .95rem; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+  }
+  .card h2 .tag {
+    font-size: .68rem; font-weight: 400; color: var(--sub);
+    background: var(--bg); padding: 1px 8px; border-radius: 10px;
+  }
+  .muted { color: var(--sub); font-size: .8rem; }
+  .small { font-size: .8rem; }
+  /* date nav */
+  .datebar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 8px 0 2px;
+  }
+  .datebar .dt { font-weight: 700; font-size: 1.02rem; }
+  .datebar button {
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+    padding: 4px 14px; cursor: pointer; color: var(--text); font-size: .9rem; font-family: inherit;
+  }
+  .badge {
+    display: inline-block; font-size: .7rem; padding: 1px 8px;
+    border-radius: 10px; margin-left: 6px; vertical-align: middle;
+  }
+  .badge.friday { background: var(--gold-soft); color: var(--gold); }
+  .banner {
+    border-radius: 10px; padding: 10px 12px; margin: 10px 0;
+    font-size: .85rem;
+  }
+  .banner.warn { background: var(--warn-soft); color: var(--warn); }
+  .banner.ok { background: var(--accent-soft); color: var(--accent); }
+  .banner.info { background: var(--info-soft); color: var(--info); }
+  /* mode buttons */
+  .segs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .segs button {
+    flex: 1; min-width: 90px; padding: 10px 6px; border-radius: 10px;
+    border: 1.5px solid var(--line); background: var(--card); color: var(--text);
+    cursor: pointer; font-size: .88rem; font-family: inherit;
+  }
+  .segs button.sel { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .segs button .sub { display: block; font-size: .68rem; color: var(--sub); font-weight: 400; }
+  /* checkbox rows */
+  .chk {
+    display: flex; align-items: flex-start; gap: 10px; padding: 8px 4px;
+    cursor: pointer; border-radius: 8px;
+  }
+  .chk:hover { background: var(--bg); }
+  .chk input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--accent); flex-shrink: 0; }
+  .chk .lbl { flex: 1; }
+  .chk .lbl .desc { font-size: .74rem; color: var(--sub); }
+  input[type=text], textarea, select, input[type=time], input[type=number], input[type=date] {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--bg); color: var(--text);
+    font-size: .9rem; font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 64px; }
+  label.fl { display: block; font-size: .78rem; color: var(--sub); margin: 8px 0 3px; }
+  .row2 { display: flex; gap: 10px; }
+  .row2 > div { flex: 1; }
+  /* score buttons */
+  .score-btns { display: flex; gap: 4px; }
+  .score-btns button {
+    flex: 1; min-width: 0; padding: 9px 0; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--sub);
+    cursor: pointer; font-family: inherit; font-size: .9rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-btns button.sel { font-weight: 700; }
+  .score-btns button.sel.lo { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .score-btns button.sel.mid { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+  .score-btns button.sel.hi { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+  /* free task list */
+  .task-row { display: flex; align-items: center; gap: 2px; }
+  .task-row .chk { flex: 1; margin: 0; }
+  .task-row .done-task { text-decoration: line-through; color: var(--sub); }
+  .task-del {
+    flex-shrink: 0; width: 34px; height: 34px; border-radius: 8px;
+    border: none; background: none; color: var(--sub); cursor: pointer;
+    font-size: 1.1rem; font-family: inherit; line-height: 1;
+  }
+  .task-del:hover { background: var(--warn-soft); color: var(--warn); }
+  .fatigue-btns { display: flex; gap: 8px; }
+  .fatigue-btns button {
+    flex: 1; padding: 8px; border-radius: 10px; border: 1.5px solid var(--line);
+    background: var(--card); color: var(--text); cursor: pointer; font-size: .85rem; font-family: inherit;
+  }
+  .fatigue-btns button.sel { border-color: var(--info); background: var(--info-soft); color: var(--info); font-weight: 700; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 20px; font-size: .82rem; font-weight: 700;
+  }
+  .status-pill.ok { background: var(--accent-soft); color: var(--accent); }
+  .status-pill.no { background: var(--bg); color: var(--sub); }
+  .btn {
+    display: inline-block; padding: 9px 16px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+    cursor: pointer; font-size: .85rem; font-family: inherit;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.slim { padding: 5px 12px; font-size: .78rem; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  /* history table */
+  table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+  th, td { padding: 7px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { color: var(--sub); font-weight: 400; font-size: .74rem; }
+  td .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+  .dot.g { background: var(--accent); }
+  .dot.r { background: var(--warn); }
+  .dot.y { background: var(--gold); }
+  .dot.n { background: var(--line); }
+  /* dashboard stats */
+  .stats { display: flex; gap: 10px; }
+  .stat {
+    flex: 1; background: var(--bg); border-radius: 10px; padding: 10px; text-align: center;
+  }
+  .stat .num { font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+  .stat .lb { font-size: .7rem; color: var(--sub); }
+  .grid14 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
+  .gcell {
+    aspect-ratio: 1; border-radius: 8px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; font-size: .62rem;
+    background: var(--bg); color: var(--sub); border: 1px solid var(--line);
+  }
+  .gcell.ok { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .gcell.ng { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+  .gcell.ex { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+  .gcell .d { font-weight: 700; font-size: .82rem; }
+  .legend { display: flex; gap: 14px; margin-top: 8px; font-size: .72rem; color: var(--sub); flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 4px; }
+  svg.chart { width: 100%; height: 150px; display: block; }
+  .timer-display {
+    font-size: 2.4rem; font-weight: 700; text-align: center;
+    font-variant-numeric: tabular-nums; letter-spacing: 2px;
+    margin: 4px 0 10px; color: var(--accent);
+  }
+  .timer-display.running { color: var(--info); }
+  .timer-display.done { color: var(--warn); }
+  .toast {
+    position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%);
+    background: var(--text); color: var(--bg); padding: 8px 20px;
+    border-radius: 20px; font-size: .82rem; opacity: 0; transition: opacity .3s;
+    pointer-events: none; z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; font-size: .82rem; color: var(--sub); }
+  .hidden { display: none !important; }
+  .divider { border: none; border-top: 1px solid var(--line); margin: 12px 0; }
+  /* section jump chips */
+  .jump { display: flex; gap: 6px; margin: 6px 0 0; }
+  .jump button {
+    flex: 1; padding: 6px 0; border-radius: 14px; border: 1px solid var(--line);
+    background: var(--card); color: var(--sub); cursor: pointer;
+    font-size: .76rem; font-family: inherit;
+  }
+  /* quick status strip */
+  .qs { display: flex; gap: 6px; margin: 8px 0 2px; flex-wrap: wrap; }
+  .qs span {
+    font-size: .74rem; padding: 3px 10px; border-radius: 12px;
+    background: var(--bg); color: var(--sub); border: 1px solid var(--line);
+  }
+  .qs span.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 700; }
+  .banner button.apply {
+    display: block; margin-top: 6px; padding: 6px 14px; border-radius: 8px;
+    border: 1px solid var(--warn); background: var(--card); color: var(--warn);
+    cursor: pointer; font-size: .82rem; font-family: inherit; font-weight: 700;
+  }
+  .banner.info button.apply { border-color: var(--info); color: var(--info); }
+  /* mobile */
+  @media (max-width: 480px) {
+    main { padding: 0 8px; }
+    .card { padding: 12px; border-radius: 10px; }
+    /* iOSでフォーカス時に自動ズームされるのを防ぐため16px以上にする */
+    input[type=text], textarea, select, input[type=time], input[type=number], input[type=date] {
+      font-size: 16px;
+    }
+    .segs button { min-width: 80px; padding: 12px 4px; }
+    .chk { padding: 10px 4px; }
+    .chk input { width: 22px; height: 22px; }
+    nav button { padding: 14px 2px; font-size: .78rem; }
+    .timer-display { font-size: 2.8rem; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>生活OS</h1>
+  <div class="goal">目的：自分との約束を守れる状態に戻し、自己嫌悪を減らす</div>
+  <div class="banner warn hidden" id="saveWarn" style="margin:10px 0 0">
+    ⚠ この環境ではデータを保存できません。入力しても画面を閉じると消えます。
+    続ける場合は、終わる前に「データ」タブの「全データをテキストでコピー」で控えを取ってください。
+  </div>
+</header>
+
+<main>
+  <!-- ============ 今日タブ ============ -->
+  <section id="tab-today">
+    <div class="datebar">
+      <button id="prevDay" aria-label="前の日">◀</button>
+      <div class="dt" id="dateLabel"></div>
+      <button id="nextDay" aria-label="次の日">▶</button>
+    </div>
+    <div class="qs" id="quickStatus"></div>
+    <div class="jump">
+      <button data-go="c-morning">朝</button>
+      <button data-go="c-tasks">タスク</button>
+      <button data-go="c-night">夜</button>
+      <button data-go="c-tomorrow">明日</button>
+    </div>
+    <div id="banners"></div>
+
+    <!-- モード -->
+    <div class="card">
+      <h2>今日のモード <span class="tag" id="modeSuggest"></span></h2>
+      <div class="segs" id="modeSegs">
+        <button data-mode="normal">通常<span class="sub">5:30起床・X30+メイン60</span></button>
+        <button data-mode="short">短縮<span class="sub">6:30起床・X30のみ</span></button>
+        <button data-mode="exception">例外<span class="sub">泊まり等・採点なし</span></button>
+      </div>
+      <details>
+        <summary>短縮日の基準（1つでも該当なら短縮）</summary>
+        <div class="small muted" style="margin-top:6px">
+          ・前夜の予定終了が22:00以降<br>
+          ・翌朝に朝練など早い予定がある<br>
+          ・彼女が泊まる<br>
+          ・通常モードだと睡眠6時間30分未満になる
+        </div>
+      </details>
+    </div>
+
+    <!-- 朝チェック -->
+    <div class="card" id="c-morning">
+      <h2>朝の約束 <span id="morningStatus"></span></h2>
+      <label class="chk"><input type="checkbox" id="morningX">
+        <span class="lbl">X固定フロー 30分
+          <span class="desc">成果物ではなく、フローを最後まで実行したら成功</span></span>
+      </label>
+      <label class="chk" id="morningMainRow"><input type="checkbox" id="morningMain">
+        <span class="lbl">メイン作業 60分（前夜に決めたもの）
+          <span class="desc">原則ここでMustに着手する</span></span>
+      </label>
+      <label class="chk"><input type="checkbox" id="outOfBed">
+        <span class="lbl">起きてすぐベッドを出た</span>
+      </label>
+    </div>
+
+    <!-- タスク -->
+    <div class="card" id="c-tasks">
+      <h2>今日のタスク</h2>
+      <label class="fl">Must（最重要1個）</label>
+      <div class="row2">
+        <div style="flex:3"><input type="text" id="mustText" placeholder="今日必ず取り組むこと"></div>
+        <div style="flex:1">
+          <select id="mustType">
+            <option value="done">完了型</option>
+            <option value="time">時間型</option>
+          </select>
+        </div>
+      </div>
+      <label class="chk" style="margin-top:4px"><input type="checkbox" id="mustDone">
+        <span class="lbl">Must 達成</span>
+      </label>
+      <label class="fl">Should（できれば2個）</label>
+      <div class="row2" style="margin-bottom:4px">
+        <div><input type="text" id="should1" placeholder="Should 1"></div>
+        <div style="flex:0 0 auto; display:flex; align-items:center"><input type="checkbox" id="should1Done" style="width:20px;height:20px;accent-color:var(--accent)"></div>
+      </div>
+      <div class="row2">
+        <div><input type="text" id="should2" placeholder="Should 2"></div>
+        <div style="flex:0 0 auto; display:flex; align-items:center"><input type="checkbox" id="should2Done" style="width:20px;height:20px;accent-color:var(--accent)"></div>
+      </div>
+    </div>
+
+    <!-- やることリスト（完了まで毎日引き継ぎ） -->
+    <div class="card">
+      <h2>やることリスト <span class="tag">チェックするまで毎日引き継ぎ</span></h2>
+      <div class="row2">
+        <div style="flex:3"><input type="text" id="newTask" placeholder="雑務・思いつき・いつかやること"></div>
+        <div style="flex:1"><button class="btn" id="addTask" style="width:100%">追加</button></div>
+      </div>
+      <div id="taskList" style="margin-top:6px"></div>
+      <div class="muted small" id="taskHint"></div>
+    </div>
+
+    <!-- フリーメモ（日ごと） -->
+    <div class="card">
+      <h2>フリーメモ <span class="tag">この日のメモ</span></h2>
+      <textarea id="memoText" placeholder="何でも自由に。アイデア、気づき、連絡事項"></textarea>
+    </div>
+
+    <!-- タイマー -->
+    <div class="card">
+      <h2>タイマー <span class="tag">60分集中＋5分休憩の型</span></h2>
+      <div class="timer-display" id="timerDisplay">--:--</div>
+      <div class="segs" id="timerPresets">
+        <button data-min="60">集中 60分</button>
+        <button data-min="5">休憩 5分</button>
+        <button data-min="free">自由時間</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn slim" id="timerStop">停止</button>
+        <span class="muted small" id="timerHint">終了時に音が鳴ります（このページを開いたままにする）</span>
+      </div>
+    </div>
+
+    <!-- 切り替え地点の記録 -->
+    <div class="card">
+      <h2>切り替え記録 <span class="tag">状態＋次の行動</span></h2>
+      <div class="fatigue-btns" id="fatigueBtns">
+        <button data-f="元気">元気</button>
+        <button data-f="普通">普通</button>
+        <button data-f="疲れた">疲れた</button>
+      </div>
+      <div class="row2" style="margin-top:8px">
+        <div style="flex:3"><input type="text" id="nextAction" placeholder="次＝（例：ESを60分）"></div>
+        <div style="flex:1"><button class="btn" id="addSwitch" style="width:100%">記録</button></div>
+      </div>
+      <div id="switchLog" class="small" style="margin-top:8px"></div>
+      <div class="muted small">元気→集中作業／普通→残り時間・Must・電話で判断／疲れた→自由時間か軽い雑務</div>
+    </div>
+
+    <!-- 自由時間 -->
+    <div class="card">
+      <h2>自由時間</h2>
+      <div class="row2">
+        <div><label class="fl">開始</label><input type="time" id="freeStart"></div>
+        <div><label class="fl">長さ（分）</label><input type="number" id="freeLen" min="30" max="90" step="15" placeholder="60"></div>
+      </div>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="freeAlarm">
+        <span class="lbl">終了アラームを守って再始動できた
+          <span class="desc">立つ→水を飲む→手帳を見る</span></span>
+      </label>
+    </div>
+
+    <!-- 夜10分 -->
+    <div class="card" id="c-night">
+      <h2>夜10分の振り返り</h2>
+      <label class="chk"><input type="checkbox" id="night10">
+        <span class="lbl">夜10分を実行した
+          <span class="desc">できなかった日は翌朝に取り戻さない。それでOK</span></span>
+      </label>
+      <details>
+        <summary>夜に話す項目の目安（全部でなくてよい）</summary>
+        <div class="small muted" style="margin-top:6px">
+          ・今日あったこと（自由に詳しく）<br>
+          ・守れた約束、実際にやったこと<br>
+          ・できなかったこと、サボった時間と状況<br>
+          ・翌朝のメイン作業候補<br>
+          ・翌日のMust・Should候補と自由時間<br>
+          → 話し終えたら「明日の準備」欄に落とし込む
+        </div>
+      </details>
+      <label class="fl">今日あったこと（音声入力の下書きメモとしても可）</label>
+      <textarea id="nightNote" placeholder="事実を残す。守れた約束、やったこと、できなかったこと（スマホならキーボードのマイクで音声入力が楽）"></textarea>
+      <label class="fl">サボった時間があれば（いつ・何の予定で・何に流れたか）※人格評価は書かない</label>
+      <input type="text" id="slipNote" placeholder="例：19時、ES予定、ショート動画へ">
+      <label class="fl">自己嫌悪スコア（0=なし 〜 10=最大）タップで記録、もう一度タップで解除</label>
+      <div class="score-btns" id="scoreBtns"></div>
+      <div id="nightFeedback"></div>
+    </div>
+
+    <!-- 明日の準備（前夜決定） -->
+    <div class="card" id="c-tomorrow">
+      <h2>明日の準備 <span class="tag">前夜に仮決定・朝に確定</span></h2>
+      <label class="fl">明日のMust（仮）</label>
+      <input type="text" id="tmMust" placeholder="明日の最重要1個">
+      <label class="fl">明日の朝メイン作業（60分でやること）</label>
+      <input type="text" id="tmMorning" placeholder="朝60分の中身">
+      <label class="fl">明日の自由時間（時間帯だけ決める）</label>
+      <input type="text" id="tmFree" placeholder="例：20:00〜21:00">
+      <label class="fl">明日は短縮日に該当する？</label>
+      <div class="fatigue-btns" id="tmModeBtns">
+        <button data-tm="normal">通常でいける</button>
+        <button data-tm="short">短縮日</button>
+        <button data-tm="unknown">未定</button>
+      </div>
+    </div>
+
+    <div class="btnrow">
+      <button class="btn" id="copyMd">Obsidian用Markdownをコピー</button>
+    </div>
+  </section>
+
+  <!-- ============ 履歴タブ ============ -->
+  <section id="tab-history" class="hidden">
+    <div class="card">
+      <h2>記録一覧</h2>
+      <div class="muted small" style="margin-bottom:8px">行をタップすると「今日」タブでその日を編集できます</div>
+      <table id="histTable">
+        <thead><tr><th>日付</th><th>モード</th><th>朝</th><th>夜10分</th><th>Must</th><th>自己嫌悪</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div id="histEmpty" class="muted small" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <!-- ============ ダッシュボードタブ ============ -->
+  <section id="tab-dash" class="hidden">
+    <div class="card">
+      <h2>直近14日</h2>
+      <div class="stats">
+        <div class="stat"><div class="num" id="stMorning">–</div><div class="lb">朝モード達成率<br>（主指標）</div></div>
+        <div class="stat"><div class="num" id="stNight">–</div><div class="lb">夜10分実行率<br>（副指標）</div></div>
+        <div class="stat"><div class="num" id="stSelf">–</div><div class="lb">自己嫌悪平均<br>（結果指標）</div></div>
+      </div>
+      <div class="grid14" id="grid14"></div>
+      <div class="legend">
+        <span><span class="dot g"></span>朝モード達成</span>
+        <span><span class="dot r"></span>未達</span>
+        <span><span class="dot y"></span>例外日</span>
+        <span><span class="dot n"></span>記録なし</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>自己嫌悪スコアの推移</h2>
+      <svg class="chart" id="selfChart" viewBox="0 0 340 150" preserveAspectRatio="none"></svg>
+      <div class="muted small">厳密な測定ではなく、2週間の傾向を見るための指標</div>
+    </div>
+    <div class="card">
+      <h2>ルールのリマインド</h2>
+      <div class="small">
+        ・朝モード2日連続未達 → 翌日は短縮モード（自動で提案が出ます）<br>
+        ・短縮日はX30分で成功。失敗扱いしない<br>
+        ・夜10分をできなかった翌朝に取り戻さない<br>
+        ・最初の2週間、筋トレしていないことは失敗ではない
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 週次タブ ============ -->
+  <section id="tab-week" class="hidden">
+    <div class="card">
+      <h2>週次振り返り <span class="tag">金曜朝・X30分の後に</span></h2>
+      <div id="weekStats" class="small" style="margin-bottom:10px"></div>
+      <label class="fl">今週の事実（達成・未達とその状況）</label>
+      <textarea id="wkFacts" placeholder="記録一覧を見ながら、客観的に"></textarea>
+      <label class="fl">続けること</label>
+      <input type="text" id="wkKeep">
+      <label class="fl">やめること</label>
+      <input type="text" id="wkStop">
+      <label class="fl">翌週変えるルール（原則1つだけ）</label>
+      <input type="text" id="wkChange">
+      <label class="fl">土・日・月の重要作業ブロック設計（メモ→Googleカレンダーへは手動で）</label>
+      <textarea id="wkPlan" placeholder="重要作業ブロックと自由時間ブロックだけ。細かく埋めない"></textarea>
+      <div class="btnrow">
+        <button class="btn primary" id="saveWeek">この週の振り返りを保存</button>
+        <button class="btn" id="copyWeekMd">Markdownコピー</button>
+      </div>
+      <div class="muted small" style="margin-top:6px">週次のついでに「データ」タブからJSONエクスポートしておくと、記録が消える事故を防げます</div>
+      <hr class="divider">
+      <div id="pastWeeks"></div>
+    </div>
+  </section>
+
+  <!-- ============ データタブ ============ -->
+  <section id="tab-data" class="hidden">
+    <div class="card">
+      <h2>データ管理</h2>
+      <div class="muted small" style="margin-bottom:8px">
+        データはこの端末のブラウザの中にだけ保存されます。外部への送信は一切ありません。
+        端末をまたぐときは下の「同期」を使ってください。
+        ブラウザのデータ消去で消えるので、週1回のエクスポートで控えを取るのが安全です。
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" id="exportBtn">JSONエクスポート（バックアップ）</button>
+        <button class="btn" id="importBtn">JSONインポート（復元・全置き換え）</button>
+        <input type="file" id="importFile" accept=".json" class="hidden">
+        <button class="btn" id="allMdBtn">全記録をMarkdownでコピー</button>
+      </div>
+      <hr class="divider">
+      <h2 style="font-size:.9rem">スマホ ⇄ PC の同期（テキスト経由）</h2>
+      <div class="muted small" style="margin-bottom:6px">
+        送る側で「テキストでコピー」→ LINEやメモで自分に送る → 受け取る側で下に貼り付けて「取り込む」。
+        同じ日付の記録は貼り付けた内容で上書きされます。
+      </div>
+      <div class="btnrow" style="margin-top:0">
+        <button class="btn" id="syncCopyBtn">全データをテキストでコピー</button>
+      </div>
+      <label class="fl">受け取ったテキストを貼り付け</label>
+      <textarea id="syncText" placeholder='{"days": ... } をそのまま貼り付け'></textarea>
+      <div class="btnrow">
+        <button class="btn" id="syncImportBtn">取り込む（日付単位で上書き）</button>
+      </div>
+      <hr class="divider">
+      <div class="muted small">未決定事項（今後別チャットで詰める）</div>
+      <div class="small" style="margin-top:4px">
+        ・短縮→通常への復帰条件（A:1日 / B:2日連続 / C:金曜まで）※現在は暫定でB運用<br>
+        ・X固定30分の具体的フロー<br>
+        ・夜の音声→Obsidian自動化<br>
+        ・週次レビューの質問テンプレート<br>
+        ・2週間後の筋トレ再導入
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav><div class="inner">
+  <button data-tab="today" class="active">今日</button>
+  <button data-tab="history">記録</button>
+  <button data-tab="dash">2週間</button>
+  <button data-tab="week">週次</button>
+  <button data-tab="data">データ</button>
+</div></nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+const LS_KEY = "lifeos-v1";
+const WK_KEY = "lifeos-weeks-v1";
+const TK_KEY = "lifeos-tasks-v1";
+
+/* ---------- storage adapter ----------
+   claude.aiのArtifact内ではlocalStorageがブロックされ「黙って失敗」するため、
+   Artifact専用の永続ストレージAPI(window.storage)があればそちらを使う。
+   どちらも使えない環境では、起動時に赤い警告を出して黙殺を防ぐ。 */
+let MODE = "ls"; /* "ws"=window.storage / "ls"=localStorage / "none"=保存不可 */
+
+async function decideMode(){
+  const PROBE = "lifeos-probe";
+  if(window.storage && typeof window.storage.get === "function"){
+    try {
+      await window.storage.set(PROBE, "ok");
+      const r = await window.storage.get(PROBE);
+      if(r && r.value === "ok"){
+        window.storage.delete(PROBE).catch(()=>{});
+        return "ws";
+      }
+    } catch(e){}
+  }
+  try {
+    localStorage.setItem(PROBE, "ok");
+    if(localStorage.getItem(PROBE) === "ok"){
+      localStorage.removeItem(PROBE);
+      return "ls";
+    }
+  } catch(e){}
+  return "none";
+}
+
+function markSaveBroken(){
+  MODE = "none";
+  const w = document.getElementById("saveWarn");
+  if(w) w.classList.remove("hidden");
+}
+
+async function storeGet(key){
+  if(MODE === "ws"){
+    try { const r = await window.storage.get(key); return r ? r.value : null; }
+    catch(e){ return null; } /* 未存在キーはthrowされる仕様 */
+  }
+  if(MODE === "ls"){
+    try { return localStorage.getItem(key); } catch(e){ return null; }
+  }
+  return null;
+}
+
+/* window.storageは通信を伴うため、キー単位でデバウンスして書く。
+   画面を離れる瞬間には未送信分を強制フラッシュ */
+const pendingVals = {}, pendingTimers = {};
+function flushKey(key){
+  if(!(key in pendingVals)) return;
+  const v = pendingVals[key];
+  delete pendingVals[key];
+  clearTimeout(pendingTimers[key]);
+  window.storage.set(key, v).catch(()=>markSaveBroken());
+}
+function flushAllWrites(){
+  Object.keys(pendingVals).forEach(flushKey);
+}
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState === "hidden") flushAllWrites();
+});
+
+function storeSet(key, value){
+  if(MODE === "ws"){
+    pendingVals[key] = value;
+    clearTimeout(pendingTimers[key]);
+    pendingTimers[key] = setTimeout(()=>flushKey(key), 400);
+    return;
+  }
+  if(MODE === "ls"){
+    try { localStorage.setItem(key, value); } catch(e){ markSaveBroken(); }
+    return;
+  }
+  markSaveBroken();
+}
+function storeDel(key){
+  if(MODE === "ws"){
+    delete pendingVals[key];
+    clearTimeout(pendingTimers[key]);
+    window.storage.delete(key).catch(()=>{});
+    return;
+  }
+  if(MODE === "ls"){ try { localStorage.removeItem(key); } catch(e){} }
+}
+
+function saveAll(d){ storeSet(LS_KEY, JSON.stringify(d)); }
+function saveWeeks(d){ storeSet(WK_KEY, JSON.stringify(d)); }
+function saveTasks(){ storeSet(TK_KEY, JSON.stringify(tasks)); }
+
+/* データは起動時(boot)に非同期で読み込む */
+let db = {};
+let weeks = {};
+let tasks = [];
+
+/* ---------- date helpers ---------- */
+function fmt(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function parse(s){ const p = s.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+function addDays(s, n){ const d = parse(s); d.setDate(d.getDate()+n); return fmt(d); }
+const WD = ["日","月","火","水","木","金","土"];
+function jpDate(s){ const d = parse(s); return (d.getMonth()+1)+"月"+d.getDate()+"日（"+WD[d.getDay()]+"）"; }
+
+let cur = fmt(new Date());
+
+function blank(){
+  return {
+    mode: null, morningX: false, morningMain: false, outOfBed: false,
+    mustText: "", mustType: "done", mustDone: false,
+    should1: "", should1Done: false, should2: "", should2Done: false,
+    fatigue: null, switches: [],
+    freeStart: "", freeLen: "", freeAlarm: false,
+    night10: false, nightNote: "", slipNote: "",
+    selfScore: null, memo: "",
+    tmMust: "", tmMorning: "", tmFree: "", tmMode: "unknown"
+  };
+}
+function day(key){ if(!db[key]) db[key] = blank(); return db[key]; }
+function dayExists(key){ return !!db[key]; }
+
+/* ---------- success rules ---------- */
+/* 朝モード達成判定。例外日は "exempt"（採点しない）を返す */
+function morningResult(rec){
+  if(!rec || !rec.mode) return "none";
+  if(rec.mode === "exception") return "exempt";
+  if(rec.mode === "short") return rec.morningX ? "ok" : "ng";
+  return (rec.morningX && rec.morningMain) ? "ok" : "ng";
+}
+
+/* 日付を見ただけで作られる空レコードを、統計の分母や履歴から除外する */
+function hasContent(r){
+  return !!(r && (r.mode || r.morningX || r.morningMain || r.outOfBed || r.night10
+    || r.mustText || r.selfScore !== null || r.nightNote || r.memo
+    || (r.switches && r.switches.length)));
+}
+
+/* 直近2日連続未達なら短縮を提案（ルール：朝モード2日連続未達→翌日は短縮） */
+function shouldSuggestShort(dateKey){
+  const d1 = addDays(dateKey, -1), d2 = addDays(dateKey, -2);
+  return morningResult(db[d1]) === "ng" && morningResult(db[d2]) === "ng";
+}
+
+/* ---------- UI refs ---------- */
+const $ = id => document.getElementById(id);
+const toastEl = $("toast");
+let toastTimer = null;
+function toast(msg){
+  toastEl.textContent = msg; toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toastEl.classList.remove("show"), 1800);
+}
+
+/* ---------- render today ---------- */
+function renderToday(){
+  const rec = day(cur);
+  const today = fmt(new Date());
+  let label = jpDate(cur);
+  if(cur === today) label += "・今日";
+  $("dateLabel").innerHTML = label + (parse(cur).getDay()===5 ? '<span class="badge friday">週次の日</span>' : '');
+
+  /* quick status strip */
+  const mr0 = morningResult(rec);
+  const qsPills = [
+    { on: mr0==="ok"||mr0==="exempt", label: "朝 " + (mr0==="ok"?"達成":mr0==="exempt"?"例外":mr0==="ng"?"未達":"–") },
+    { on: rec.mustDone, label: "Must " + (rec.mustDone?"○":"–") },
+    { on: rec.night10, label: "夜10分 " + (rec.night10?"○":"–") },
+    { on: rec.selfScore !== null, label: "自己嫌悪 " + (rec.selfScore===null?"–":rec.selfScore) }
+  ];
+  $("quickStatus").innerHTML = qsPills.map(p=>'<span class="'+(p.on?"on":"")+'">'+p.label+'</span>').join("");
+
+  /* banners */
+  const b = [];
+  if(shouldSuggestShort(cur) && mr0 !== "ok" && mr0 !== "exempt"){
+    b.push('<div class="banner warn">朝モードが2日連続未達でした。ルールに従い、今日は<strong>短縮モード</strong>にしましょう。X30分だけで成功です。'
+      + (rec.mode !== "short" ? '<button class="apply" data-apply-short="1">短縮モードにする</button>' : '')
+      + '</div>');
+  }
+  const yesterday = db[addDays(cur, -1)];
+  if(yesterday && yesterday.tmMust && !rec.mustText){
+    b.push('<div class="banner info">前夜に決めたMust：「'+esc(yesterday.tmMust)+'」'
+      + (yesterday.tmMorning?('／朝メイン：「'+esc(yesterday.tmMorning)+'」'):'')
+      + '<button class="apply" data-apply-must="1">Mustに設定する</button></div>');
+  }
+  const mr = morningResult(rec);
+  if(mr === "ok") b.push('<div class="banner ok">今日の朝の約束は達成。自分との約束を守れています。</div>');
+  $("banners").innerHTML = b.join("");
+
+  /* mode */
+  document.querySelectorAll("#modeSegs button").forEach(btn=>{
+    btn.classList.toggle("sel", btn.dataset.mode === rec.mode);
+  });
+  let sug = "";
+  if(shouldSuggestShort(cur)) sug = "提案：短縮";
+  else if(yesterday && yesterday.tmMode === "short") sug = "前夜の判定：短縮日";
+  else if(yesterday && yesterday.tmMode === "normal") sug = "前夜の判定：通常";
+  $("modeSuggest").textContent = sug;
+
+  /* morning */
+  $("morningX").checked = rec.morningX;
+  $("morningMain").checked = rec.morningMain;
+  $("outOfBed").checked = rec.outOfBed;
+  $("morningMainRow").style.opacity = rec.mode === "short" || rec.mode === "exception" ? .45 : 1;
+  const st = $("morningStatus");
+  if(mr === "ok") st.innerHTML = '<span class="status-pill ok">達成</span>';
+  else if(mr === "exempt") st.innerHTML = '<span class="status-pill ok">例外日（採点なし）</span>';
+  else if(mr === "ng") st.innerHTML = '<span class="status-pill no">未達</span>';
+  else st.innerHTML = '<span class="status-pill no">モード未選択</span>';
+
+  /* tasks */
+  $("mustText").value = rec.mustText;
+  $("mustType").value = rec.mustType;
+  $("mustDone").checked = rec.mustDone;
+  $("should1").value = rec.should1; $("should1Done").checked = rec.should1Done;
+  $("should2").value = rec.should2; $("should2Done").checked = rec.should2Done;
+
+  /* fatigue + switches */
+  document.querySelectorAll("#fatigueBtns button").forEach(btn=>{
+    btn.classList.toggle("sel", btn.dataset.f === rec.fatigue);
+  });
+  $("switchLog").innerHTML = rec.switches.map(s =>
+    '<div>'+esc(s.time)+'　状態＝'+esc(s.f||"–")+'／次＝'+esc(s.a)+'</div>').join("");
+
+  /* free time */
+  $("freeStart").value = rec.freeStart;
+  $("freeLen").value = rec.freeLen;
+  $("freeAlarm").checked = rec.freeAlarm;
+
+  /* night */
+  $("night10").checked = rec.night10;
+  $("nightNote").value = rec.nightNote;
+  $("slipNote").value = rec.slipNote;
+  document.querySelectorAll("#scoreBtns button").forEach(btn=>{
+    btn.classList.toggle("sel", rec.selfScore !== null && +btn.dataset.v === rec.selfScore);
+  });
+  renderNightFeedback(rec);
+
+  /* free tasks + memo */
+  renderTasks();
+  $("memoText").value = rec.memo || "";
+
+  /* tomorrow */
+  $("tmMust").value = rec.tmMust;
+  $("tmMorning").value = rec.tmMorning;
+  $("tmFree").value = rec.tmFree;
+  document.querySelectorAll("#tmModeBtns button").forEach(btn=>{
+    btn.classList.toggle("sel", btn.dataset.tm === rec.tmMode);
+  });
+}
+
+/* やることリスト：チェックするまで毎日引き継がれる。
+   今日・未来 → 未完了タスク＋その日に完了したタスク
+   過去の日   → その日に完了したタスクのみ */
+function jpShort(s){ const d = parse(s); return (d.getMonth()+1)+"/"+d.getDate(); }
+function renderTasks(){
+  const today = fmt(new Date());
+  const list = cur >= today
+    ? tasks.filter(t => (!t.done && t.created <= cur) || t.done === cur)
+    : tasks.filter(t => t.done === cur);
+  const el = $("taskList");
+  el.innerHTML = "";
+  list.forEach(t => {
+    const row = document.createElement("div");
+    row.className = "task-row";
+    const carried = !t.done && t.created < cur
+      ? ' <span class="desc">（'+jpShort(t.created)+'〜）</span>' : "";
+    row.innerHTML = '<label class="chk"><input type="checkbox"'+(t.done?" checked":"")+'>'
+      + '<span class="lbl'+(t.done?' done-task':'')+'">'+esc(t.text)+carried+'</span></label>'
+      + '<button class="task-del" title="削除">×</button>';
+    row.querySelector("input").addEventListener("change", (e)=>{
+      t.done = e.target.checked ? cur : null;
+      saveTasks(); renderTasks();
+    });
+    row.querySelector(".task-del").addEventListener("click", ()=>{
+      tasks = tasks.filter(x => x !== t);
+      saveTasks(); renderTasks();
+      toast("削除しました");
+    });
+    el.appendChild(row);
+  });
+  $("taskHint").textContent = list.length === 0
+    ? (cur >= today ? "タスクはありません。追加するとチェックするまで毎日ここに出ます" : "この日に完了したタスクはありません")
+    : "";
+}
+function addTaskFromInput(){
+  const v = $("newTask").value.trim();
+  if(!v){ toast("タスク名を入力してください"); return; }
+  tasks.push({
+    id: Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),
+    text: v, created: cur, done: null
+  });
+  $("newTask").value = "";
+  saveTasks(); renderTasks();
+}
+
+/* 夜の肯定的フィードバック（ルール：夜は肯定的・回復的。厳しい分析はしない） */
+function renderNightFeedback(rec){
+  const wins = [];
+  const mr = morningResult(rec);
+  if(mr === "ok") wins.push(rec.mode === "short" ? "短縮日の約束（X30分）を守った" : "朝90分の約束を守った");
+  if(rec.outOfBed) wins.push("起きてすぐベッドを出た");
+  if(rec.mustDone) wins.push("Mustを達成した");
+  if(rec.should1Done || rec.should2Done) wins.push("Shouldを進めた");
+  if(rec.freeAlarm) wins.push("自由時間のあと自分で再始動した");
+  if(rec.night10) wins.push("夜10分の振り返りをした");
+  if(rec.switches.length > 0) wins.push("切り替え地点で状態と次の行動を記録した");
+  const el = $("nightFeedback");
+  if(wins.length === 0){
+    el.innerHTML = '<div class="banner info" style="margin-bottom:0">今日はまだ記録がありません。事実だけ残せば十分です。明日の設計は「明日の準備」欄へ。</div>';
+  } else {
+    el.innerHTML = '<div class="banner ok" style="margin-bottom:0"><strong>今日守れたこと：</strong>'
+      + wins.map(esc).join("／")
+      + '<br><span class="small">できなかったことの原因分析は金曜にやります。今夜はここまででOK。</span></div>';
+  }
+}
+
+/* ---------- bind today inputs ---------- */
+function bind(id, field, prop){
+  $(id).addEventListener(prop === "checked" ? "change" : "input", ()=>{
+    day(cur)[field] = $(id)[prop];
+    saveAll(db);
+    if(prop === "checked" || id === "mustText") renderToday();
+  });
+}
+bind("morningX","morningX","checked");
+bind("morningMain","morningMain","checked");
+bind("outOfBed","outOfBed","checked");
+bind("mustText","mustText","value");
+bind("mustDone","mustDone","checked");
+bind("should1","should1","value");
+bind("should1Done","should1Done","checked");
+bind("should2","should2","value");
+bind("should2Done","should2Done","checked");
+bind("freeStart","freeStart","value");
+bind("freeLen","freeLen","value");
+bind("freeAlarm","freeAlarm","checked");
+bind("night10","night10","checked");
+bind("nightNote","nightNote","value");
+bind("memoText","memo","value");
+bind("slipNote","slipNote","value");
+bind("tmMust","tmMust","value");
+bind("tmMorning","tmMorning","value");
+bind("tmFree","tmFree","value");
+$("mustType").addEventListener("change", ()=>{ day(cur).mustType = $("mustType").value; saveAll(db); });
+
+document.querySelectorAll("#modeSegs button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const rec = day(cur);
+    rec.mode = rec.mode === btn.dataset.mode ? null : btn.dataset.mode;
+    saveAll(db); renderToday();
+  });
+});
+document.querySelectorAll("#fatigueBtns button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    day(cur).fatigue = btn.dataset.f;
+    saveAll(db); renderToday();
+  });
+});
+document.querySelectorAll("#tmModeBtns button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    day(cur).tmMode = btn.dataset.tm;
+    saveAll(db); renderToday();
+  });
+});
+$("addSwitch").addEventListener("click", ()=>{
+  const a = $("nextAction").value.trim();
+  if(!a){ toast("次の行動を入力してください"); return; }
+  const rec = day(cur);
+  const now = new Date();
+  rec.switches.push({
+    time: String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),
+    f: rec.fatigue, a: a
+  });
+  $("nextAction").value = "";
+  saveAll(db); renderToday();
+  toast("記録しました");
+});
+/* 自己嫌悪スコア 0-10 タップボタン生成 */
+(function buildScoreBtns(){
+  const wrap = $("scoreBtns");
+  for(let i=0;i<=10;i++){
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = i; b.dataset.v = i;
+    b.classList.add(i<=3 ? "lo" : i<=6 ? "mid" : "hi");
+    b.addEventListener("click", ()=>{
+      const rec = day(cur);
+      rec.selfScore = rec.selfScore === i ? null : i;
+      saveAll(db); renderToday();
+    });
+    wrap.appendChild(b);
+  }
+})();
+
+$("prevDay").addEventListener("click", ()=>{ cur = addDays(cur,-1); renderToday(); });
+$("nextDay").addEventListener("click", ()=>{ cur = addDays(cur, 1); renderToday(); });
+
+/* バナー内ワンタップ適用（短縮モード／前夜Must） */
+$("banners").addEventListener("click", (e)=>{
+  const ds = e.target.dataset || {};
+  if(ds.applyShort){
+    day(cur).mode = "short";
+    saveAll(db); renderToday();
+    toast("今日は短縮モード。X30分で成功です");
+  } else if(ds.applyMust){
+    const y = db[addDays(cur, -1)];
+    if(y && y.tmMust){
+      day(cur).mustText = y.tmMust;
+      saveAll(db); renderToday();
+      toast("Mustに設定しました");
+    }
+  }
+});
+
+/* セクションジャンプ */
+document.querySelectorAll(".jump button").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    const el = document.getElementById(b.dataset.go);
+    if(!el) return;
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({behavior: smooth ? "smooth" : "auto", block: "start"});
+  });
+});
+
+/* 切り替え記録はEnterでも追加できる */
+$("nextAction").addEventListener("keydown", (e)=>{
+  if(e.key === "Enter"){ e.preventDefault(); $("addSwitch").click(); }
+});
+
+/* やることリストの追加（ボタン／Enter） */
+$("addTask").addEventListener("click", addTaskFromInput);
+$("newTask").addEventListener("keydown", (e)=>{
+  if(e.key === "Enter"){ e.preventDefault(); addTaskFromInput(); }
+});
+
+/* 開きっぱなしで日付が変わったら、今日の画面へ自動更新 */
+let todayKey = fmt(new Date());
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState !== "visible") return;
+  const now = fmt(new Date());
+  if(now !== todayKey){
+    if(cur === todayKey) cur = now;
+    todayKey = now;
+    renderToday();
+  }
+});
+
+/* ---------- markdown export (Obsidian) ---------- */
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function modeJp(m){ return m==="normal"?"通常":m==="short"?"短縮":m==="exception"?"例外":"未選択"; }
+function dayMd(key){
+  const r = db[key] || blank();
+  const mr = morningResult(r);
+  const lines = [];
+  lines.push("# " + key + " 日次記録");
+  lines.push("");
+  lines.push("- モード: " + modeJp(r.mode));
+  lines.push("- 朝の約束: " + (mr==="ok"?"達成":mr==="exempt"?"例外日":mr==="ng"?"未達":"未記録")
+    + "（X30分: " + (r.morningX?"○":"×") + " / メイン60分: " + (r.morningMain?"○":"×") + "）");
+  lines.push("- Must: " + (r.mustText||"（未設定）") + " → " + (r.mustDone?"達成":"未達"));
+  if(r.should1) lines.push("- Should1: " + r.should1 + " → " + (r.should1Done?"○":"×"));
+  if(r.should2) lines.push("- Should2: " + r.should2 + " → " + (r.should2Done?"○":"×"));
+  lines.push("- 夜10分: " + (r.night10?"実行":"未実行"));
+  lines.push("- 自己嫌悪スコア: " + (r.selfScore===null?"未記録":r.selfScore+"/10"));
+  if(r.switches.length){
+    lines.push("");
+    lines.push("## 切り替え記録");
+    r.switches.forEach(s=>lines.push("- " + s.time + " 状態＝" + (s.f||"–") + "／次＝" + s.a));
+  }
+  if(r.nightNote){
+    lines.push("");
+    lines.push("## 今日あったこと");
+    lines.push(r.nightNote);
+  }
+  if(r.slipNote){
+    lines.push("");
+    lines.push("## サボり記録（事実のみ）");
+    lines.push(r.slipNote);
+  }
+  const doneTasks = tasks.filter(t => t.done === key);
+  const openTasks = key >= fmt(new Date()) ? tasks.filter(t => !t.done && t.created <= key) : [];
+  if(doneTasks.length || openTasks.length){
+    lines.push("");
+    lines.push("## やることリスト");
+    doneTasks.forEach(t => lines.push("- [x] " + t.text));
+    openTasks.forEach(t => lines.push("- [ ] " + t.text));
+  }
+  if(r.memo){
+    lines.push("");
+    lines.push("## フリーメモ");
+    lines.push(r.memo);
+  }
+  if(r.tmMust || r.tmMorning || r.tmFree){
+    lines.push("");
+    lines.push("## 明日の準備");
+    if(r.tmMust) lines.push("- Must（仮）: " + r.tmMust);
+    if(r.tmMorning) lines.push("- 朝メイン: " + r.tmMorning);
+    if(r.tmFree) lines.push("- 自由時間: " + r.tmFree);
+    lines.push("- モード判定: " + (r.tmMode==="short"?"短縮日":r.tmMode==="normal"?"通常":"未定"));
+  }
+  return lines.join("\n");
+}
+function copyText(text, okMsg){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>toast(okMsg), ()=>fallbackCopy(text, okMsg));
+  } else fallbackCopy(text, okMsg);
+}
+function fallbackCopy(text, okMsg){
+  const ta = document.createElement("textarea");
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); toast(okMsg); }
+  catch(e){ toast("コピーできませんでした"); }
+  document.body.removeChild(ta);
+}
+$("copyMd").addEventListener("click", ()=>copyText(dayMd(cur), "Markdownをコピーしました"));
+
+/* ---------- history ---------- */
+function renderHistory(){
+  const keys = Object.keys(db).sort().reverse();
+  const tb = document.querySelector("#histTable tbody");
+  tb.innerHTML = "";
+  let shown = 0;
+  keys.forEach(k=>{
+    const r = db[k];
+    if(!hasContent(r)) return;
+    shown++;
+    const mr = morningResult(r);
+    const dotCls = mr==="ok"?"g":mr==="ng"?"r":mr==="exempt"?"y":"n";
+    const tr = document.createElement("tr");
+    tr.style.cursor = "pointer";
+    tr.innerHTML = "<td>"+jpDate(k)+"</td>"
+      + "<td>"+modeJp(r.mode)+"</td>"
+      + '<td><span class="dot '+dotCls+'"></span></td>'
+      + "<td>"+(r.night10?"○":"–")+"</td>"
+      + "<td>"+(r.mustText ? esc(r.mustText.slice(0,10))+(r.mustDone?" ○":"") : "–")+"</td>"
+      + "<td>"+(r.selfScore===null?"–":r.selfScore)+"</td>";
+    tr.addEventListener("click", ()=>{ cur = k; switchTab("today"); });
+    tb.appendChild(tr);
+  });
+  $("histEmpty").textContent = shown===0 ? "まだ記録がありません。今日タブから始めましょう。" : "";
+}
+
+/* ---------- dashboard ---------- */
+function last14(){
+  const t = fmt(new Date());
+  const arr = [];
+  for(let i=13;i>=0;i--) arr.push(addDays(t,-i));
+  return arr;
+}
+function renderDash(){
+  const days = last14();
+  let scored=0, ok=0, nightDone=0, nightDays=0, selfSum=0, selfN=0;
+  days.forEach(k=>{
+    const r = db[k];
+    const mr = morningResult(r);
+    if(mr==="ok"||mr==="ng"){ scored++; if(mr==="ok") ok++; }
+    if(hasContent(r)){ nightDays++; if(r.night10) nightDone++; }
+    if(r && r.selfScore!==null){ selfSum+=r.selfScore; selfN++; }
+  });
+  $("stMorning").textContent = scored? Math.round(ok/scored*100)+"%" : "–";
+  $("stNight").textContent = nightDays? Math.round(nightDone/nightDays*100)+"%" : "–";
+  $("stSelf").textContent = selfN? (selfSum/selfN).toFixed(1) : "–";
+
+  const g = $("grid14");
+  g.innerHTML = "";
+  days.forEach(k=>{
+    const r = db[k];
+    const mr = morningResult(r);
+    const cls = mr==="ok"?"ok":mr==="ng"?"ng":mr==="exempt"?"ex":"";
+    const d = parse(k);
+    const cell = document.createElement("div");
+    cell.className = "gcell "+cls;
+    cell.innerHTML = '<span class="d">'+d.getDate()+'</span><span>'+WD[d.getDay()]+'</span>';
+    cell.title = k+" "+modeJp(r?r.mode:null);
+    g.appendChild(cell);
+  });
+
+  /* self-loathing chart */
+  const svg = $("selfChart");
+  const pts = [];
+  days.forEach((k,i)=>{
+    const r = db[k];
+    if(r && r.selfScore!==null) pts.push({i, v:r.selfScore});
+  });
+  const W=340, H=150, PAD=18;
+  let inner = "";
+  /* grid lines 0,5,10 */
+  [0,5,10].forEach(v=>{
+    const y = H-PAD - (H-2*PAD)*v/10;
+    inner += '<line x1="'+PAD+'" y1="'+y+'" x2="'+(W-6)+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>';
+    inner += '<text x="2" y="'+(y+4)+'" font-size="9" fill="var(--sub)">'+v+'</text>';
+  });
+  if(pts.length){
+    const x = i => PAD + (W-PAD-12) * (i/13);
+    const y = v => H-PAD - (H-2*PAD)*v/10;
+    if(pts.length > 1){
+      const path = pts.map((p,idx)=>(idx?"L":"M")+x(p.i).toFixed(1)+","+y(p.v).toFixed(1)).join(" ");
+      inner += '<path d="'+path+'" fill="none" stroke="var(--accent)" stroke-width="2"/>';
+    }
+    pts.forEach(p=>{
+      inner += '<circle cx="'+x(p.i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="3.5" fill="var(--accent)"/>';
+    });
+  } else {
+    inner += '<text x="'+(W/2)+'" y="'+(H/2)+'" font-size="11" fill="var(--sub)" text-anchor="middle">スコアの記録がまだありません</text>';
+  }
+  svg.innerHTML = inner;
+}
+
+/* ---------- weekly ---------- */
+function weekKeyOf(dateStr){
+  /* 週の起点を金曜にする（金曜レビュー対象＝先週金曜〜木曜） */
+  const d = parse(dateStr);
+  const back = (d.getDay() - 5 + 7) % 7; /* 直近の金曜まで戻る */
+  d.setDate(d.getDate() - back);
+  return fmt(d);
+}
+function renderWeek(){
+  const today = fmt(new Date());
+  /* 直近7日を対象に統計 */
+  let ok=0, ng=0, ex=0, night=0, selfSum=0, selfN=0;
+  for(let i=6;i>=0;i--){
+    const k = addDays(today,-i);
+    const r = db[k];
+    const mr = morningResult(r);
+    if(mr==="ok") ok++; else if(mr==="ng") ng++; else if(mr==="exempt") ex++;
+    if(r && r.night10) night++;
+    if(r && r.selfScore!==null){ selfSum+=r.selfScore; selfN++; }
+  }
+  $("weekStats").innerHTML =
+    "直近7日：朝モード達成 <strong>"+ok+"日</strong>／未達 "+ng+"日／例外 "+ex+"日"
+    + "　夜10分 <strong>"+night+"日</strong>"
+    + "　自己嫌悪平均 <strong>"+(selfN?(selfSum/selfN).toFixed(1):"–")+"</strong>";
+
+  const wk = weeks[weekKeyOf(today)] || {};
+  $("wkFacts").value = wk.facts || "";
+  $("wkKeep").value = wk.keep || "";
+  $("wkStop").value = wk.stop || "";
+  $("wkChange").value = wk.change || "";
+  $("wkPlan").value = wk.plan || "";
+
+  /* past weeks */
+  const past = Object.keys(weeks).sort().reverse().slice(0,8);
+  $("pastWeeks").innerHTML = past.length
+    ? '<div class="muted small" style="margin-bottom:6px">過去の週次</div>' + past.map(k=>{
+        const w = weeks[k];
+        return '<details><summary>'+jpDate(k)+' の週</summary><div class="small" style="padding:6px 0">'
+          + (w.keep?('続ける：'+esc(w.keep)+'<br>'):'')
+          + (w.stop?('やめる：'+esc(w.stop)+'<br>'):'')
+          + (w.change?('変える：'+esc(w.change)+'<br>'):'')
+          + (w.facts?('事実：'+esc(w.facts)+'<br>'):'')
+          + (w.plan?('土日月設計：'+esc(w.plan)):'')
+          + '</div></details>';
+      }).join("")
+    : "";
+}
+$("saveWeek").addEventListener("click", ()=>{
+  const k = weekKeyOf(fmt(new Date()));
+  weeks[k] = {
+    facts: $("wkFacts").value, keep: $("wkKeep").value,
+    stop: $("wkStop").value, change: $("wkChange").value,
+    plan: $("wkPlan").value, savedAt: new Date().toISOString()
+  };
+  saveWeeks(weeks); renderWeek();
+  toast("週次振り返りを保存しました");
+});
+$("copyWeekMd").addEventListener("click", ()=>{
+  const k = weekKeyOf(fmt(new Date()));
+  const w = weeks[k] || {
+    facts: $("wkFacts").value, keep: $("wkKeep").value,
+    stop: $("wkStop").value, change: $("wkChange").value, plan: $("wkPlan").value
+  };
+  const md = ["# 週次振り返り（"+k+" の週）","",
+    "## 事実", w.facts||"", "",
+    "## 続けること", w.keep||"", "",
+    "## やめること", w.stop||"", "",
+    "## 翌週変えるルール（1つ）", w.change||"", "",
+    "## 土日月の設計", w.plan||""].join("\n");
+  copyText(md, "週次Markdownをコピーしました");
+});
+
+/* ---------- data ---------- */
+$("exportBtn").addEventListener("click", ()=>{
+  const payload = JSON.stringify({days: db, weeks: weeks, tasks: tasks, exported: new Date().toISOString()}, null, 2);
+  const blob = new Blob([payload], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "lifeos-backup-" + fmt(new Date()) + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("エクスポートしました");
+});
+$("importBtn").addEventListener("click", ()=>$("importFile").click());
+$("allMdBtn").addEventListener("click", ()=>{
+  const keys = Object.keys(db).filter(k=>hasContent(db[k])).sort();
+  if(!keys.length){ toast("記録がまだありません"); return; }
+  const parts = keys.map(dayMd);
+  Object.keys(weeks).sort().forEach(k=>{
+    const w = weeks[k];
+    parts.push(["# 週次振り返り（"+k+" の週）",
+      w.facts ? "## 事実\n"+w.facts : "",
+      w.keep ? "## 続けること\n"+w.keep : "",
+      w.stop ? "## やめること\n"+w.stop : "",
+      w.change ? "## 翌週変えるルール\n"+w.change : "",
+      w.plan ? "## 土日月の設計\n"+w.plan : ""].filter(Boolean).join("\n\n"));
+  });
+  copyText(parts.join("\n\n---\n\n"), keys.length+"日分の記録をコピーしました");
+});
+$("syncCopyBtn").addEventListener("click", ()=>{
+  copyText(JSON.stringify({days: db, weeks: weeks, tasks: tasks}), "同期用テキストをコピーしました");
+});
+$("syncImportBtn").addEventListener("click", ()=>{
+  const t = $("syncText").value.trim();
+  if(!t){ toast("先にテキストを貼り付けてください"); return; }
+  try {
+    const data = JSON.parse(t);
+    if(!data.days && !data.weeks && !data.tasks) throw new Error("shape");
+    let n = 0;
+    if(data.days){
+      Object.keys(data.days).forEach(k=>{ db[k] = data.days[k]; n++; });
+      saveAll(db);
+    }
+    if(data.weeks){
+      Object.keys(data.weeks).forEach(k=>{ weeks[k] = data.weeks[k]; });
+      saveWeeks(weeks);
+    }
+    if(data.tasks && Array.isArray(data.tasks)){
+      /* id単位でマージ：同じidは貼り付け側で上書き、無いものは追加 */
+      const byId = {};
+      tasks.forEach(t=>{ if(t && t.id) byId[t.id] = t; });
+      data.tasks.forEach(t=>{ if(t && t.id) byId[t.id] = t; });
+      tasks = Object.values(byId);
+      saveTasks();
+    }
+    $("syncText").value = "";
+    renderToday();
+    toast(n + "日分を取り込みました");
+  } catch(e){
+    toast("形式が読めません。コピーしたテキストをそのまま貼ってください");
+  }
+});
+$("importFile").addEventListener("change", (e)=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try {
+      const data = JSON.parse(reader.result);
+      if(data.days){ db = data.days; saveAll(db); }
+      if(data.weeks){ weeks = data.weeks; saveWeeks(weeks); }
+      if(data.tasks){ tasks = data.tasks; saveTasks(); }
+      renderToday(); toast("インポートしました");
+    } catch(err){ toast("読み込みに失敗しました"); }
+  };
+  reader.readAsText(f);
+  e.target.value = "";
+});
+
+/* ---------- timer ---------- */
+const TM_KEY = "lifeos-timer-v1";
+let timerEnd = null, timerInt = null;
+const timerDisp = $("timerDisplay");
+const baseTitle = document.title;
+/* 開始タップ（ユーザー操作）の時点で音声コンテキストを起動しておく。
+   ブラウザの自動再生制限で終了音がブロックされるのを防ぐ */
+let audioCtx = null;
+function ensureAudio(){
+  try {
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+  } catch(e){}
+}
+function beep(){
+  if(navigator.vibrate) navigator.vibrate([300,150,300]);
+  try {
+    ensureAudio();
+    const ctx = audioCtx;
+    if(!ctx) return;
+    let t = ctx.currentTime;
+    for(let i=0;i<3;i++){
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = 880; o.type = "sine";
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.exponentialRampToValueAtTime(0.4, t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t+0.5);
+      o.start(t); o.stop(t+0.55);
+      t += 0.7;
+    }
+  } catch(e){ /* 音が出せない環境では表示のみ */ }
+}
+function tickTimer(){
+  const left = Math.max(0, Math.round((timerEnd - Date.now())/1000));
+  const mm = String(Math.floor(left/60)).padStart(2,"0");
+  const ss = String(left%60).padStart(2,"0");
+  timerDisp.textContent = mm+":"+ss;
+  document.title = mm+":"+ss+" | 生活OS";
+  if(left <= 0){
+    clearInterval(timerInt); timerInt = null; timerEnd = null;
+    storeDel(TM_KEY);
+    timerDisp.classList.remove("running"); timerDisp.classList.add("done");
+    timerDisp.textContent = "終了";
+    document.title = "終了 | 生活OS";
+    $("timerHint").textContent = "終了。立つ→水を飲む→手帳を見る";
+    beep();
+  }
+}
+function startTimer(min){
+  ensureAudio();
+  clearInterval(timerInt);
+  timerEnd = Date.now() + min*60*1000;
+  storeSet(TM_KEY, JSON.stringify({end: timerEnd}));
+  timerDisp.classList.add("running"); timerDisp.classList.remove("done");
+  $("timerHint").textContent = min + "分計測中。終了時に音が鳴ります";
+  tickTimer();
+  timerInt = setInterval(tickTimer, 500);
+}
+/* リロード・再訪時にタイマーを復元（終了済みなら破棄）。bootから呼ばれる */
+async function resumeTimer(){
+  let saved = null;
+  try { saved = JSON.parse(await storeGet(TM_KEY)); } catch(e){}
+  if(saved && saved.end > Date.now()){
+    timerEnd = saved.end;
+    timerDisp.classList.add("running");
+    $("timerHint").textContent = "計測を再開しました。終了時に音が鳴ります";
+    tickTimer();
+    timerInt = setInterval(tickTimer, 500);
+  } else if(saved){
+    storeDel(TM_KEY);
+  }
+}
+document.querySelectorAll("#timerPresets button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("#timerPresets button").forEach(b=>b.classList.remove("sel"));
+    btn.classList.add("sel");
+    if(btn.dataset.min === "free"){
+      const len = +day(cur).freeLen || 60;
+      startTimer(len);
+      toast("自由時間 " + len + "分を開始");
+    } else {
+      startTimer(+btn.dataset.min);
+    }
+  });
+});
+$("timerStop").addEventListener("click", ()=>{
+  clearInterval(timerInt); timerInt = null; timerEnd = null;
+  storeDel(TM_KEY);
+  timerDisp.textContent = "--:--";
+  timerDisp.classList.remove("running","done");
+  document.title = baseTitle;
+  document.querySelectorAll("#timerPresets button").forEach(b=>b.classList.remove("sel"));
+  $("timerHint").textContent = "終了時に音が鳴ります（このページを開いたままにする）";
+});
+
+/* ---------- tabs ---------- */
+const tabs = { today: $("tab-today"), history: $("tab-history"), dash: $("tab-dash"), week: $("tab-week"), data: $("tab-data") };
+function switchTab(name){
+  Object.keys(tabs).forEach(k=>tabs[k].classList.toggle("hidden", k!==name));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active", b.dataset.tab===name));
+  if(name==="today") renderToday();
+  if(name==="history") renderHistory();
+  if(name==="dash") renderDash();
+  if(name==="week") renderWeek();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav button").forEach(b=>{
+  b.addEventListener("click", ()=>switchTab(b.dataset.tab));
+});
+
+/* ---------- init ---------- */
+(async function boot(){
+  MODE = await decideMode();
+  if(MODE === "none"){
+    $("saveWarn").classList.remove("hidden");
+  }
+  try { db = JSON.parse(await storeGet(LS_KEY)) || {}; } catch(e){ db = {}; }
+  try { weeks = JSON.parse(await storeGet(WK_KEY)) || {}; } catch(e){ weeks = {}; }
+  try { tasks = JSON.parse(await storeGet(TK_KEY)) || []; } catch(e){ tasks = []; }
+  renderToday();
+  await resumeTimer();
+})();
+})();
+</script>
+</body>
+</html>
